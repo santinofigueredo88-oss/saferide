@@ -3181,7 +3181,7 @@ html:not([data-theme="dark"]) .hero {
 }
 .grupo-wrap > .stats-section:last-of-type { margin-bottom: clamp(56px, 6vw, 84px); padding-bottom: clamp(36px, 4vw, 52px); }
 </style>
-<script defer src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script defer src="pulsera-3d/qrcode.js"></script>
 <style id="estilos-pulsera-3d">
 .sr3d { color-scheme: light;
   --paper: #f4f7f1;
@@ -3974,15 +3974,17 @@ html:not([data-theme="dark"]) .hero {
 .sr3d .campo :is(input, select):focus { outline: 3px solid #237a5a; outline-offset: 1px; }
 .sr3d .acepto { display: flex; gap: 10px; align-items: flex-start; color: var(--muted); font-size: .82rem; }
 .sr3d .acepto input { width: 18px; height: 18px; margin-top: 2px; flex: none; accent-color: #2a7351; }
-.sr3d #link { width: 100%; min-height: 104px; padding: 10px 12px; border: 1px solid #d5e3d6; border-radius: 11px; background: #f6faf6; color: var(--ink); font: .78rem/1.45 var(--mono); resize: vertical; }
+.sr3d :is(#link, #texto-chip) { width: 100%; min-height: 104px; padding: 10px 12px; border: 1px solid #d5e3d6; border-radius: 11px; background: #f6faf6; color: var(--ink); font: .78rem/1.45 var(--mono); resize: vertical; }
+.sr3d #v-listo > h3 { margin: 18px 0 6px; color: #35664b; font: 750 .72rem/1.25 var(--mono); letter-spacing: .06em; text-transform: uppercase; }
+.sr3d #v-listo > .hero-actions:has(> #grabar-chip) { margin-top: 10px; }
 .sr3d .medida { margin-top: 8px; color: #35664b; font: 700 .72rem/1.4 var(--mono); }
 .sr3d .medida.mal { color: #b3261e; }
 .sr3d .pasos { display: grid; gap: 6px; margin: 4px 0 0; padding: 0; list-style: none; counter-reset: paso; }
 .sr3d .pasos li { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: start; padding: 9px 11px; border: 1px solid #e0ebe1; border-radius: 11px; background: #f6faf6; font-size: .86rem; counter-increment: paso; }
 .sr3d .pasos li::before { content: counter(paso, decimal-leading-zero); color: #3b684d; font: 700 .7rem/1.7 var(--mono); }
 :root[data-theme="dark"] .sr3d :is(.tarjeta) { background: var(--sr-surface); border-color: var(--line); }
-:root[data-theme="dark"] .sr3d :is(.datos div, .campo :is(input, select), #link, .pasos li) { background: var(--sr-raised); border-color: var(--line); color: var(--sr-text); }
-:root[data-theme="dark"] .sr3d :is(.datos dt, .campo > span, .tarjeta-titulo span, .medida, .pasos li::before, .nota a) { color: var(--sr-accent); }
+:root[data-theme="dark"] .sr3d :is(.datos div, .campo :is(input, select), #link, #texto-chip, .pasos li) { background: var(--sr-raised); border-color: var(--line); color: var(--sr-text); }
+:root[data-theme="dark"] .sr3d :is(.datos dt, .campo > span, .tarjeta-titulo span, .medida, .pasos li::before, .nota a, #v-listo > h3) { color: var(--sr-accent); }
 :root[data-theme="dark"] .sr3d .hero-actions button:not(.hero-primary) { border-color: var(--line); background: var(--sr-raised); color: var(--sr-text); }
 :root[data-theme="dark"] .sr3d .hero-actions button.hero-primary { background: #bfe6b8; color: #133821; border-color: #bfe6b8; }
 :root[data-theme="dark"] .sr3d .medida.mal { color: #ff8a80; }
@@ -4031,8 +4033,8 @@ html:not([data-theme="dark"]) .hero {
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .sr3d :is(.tarjeta) { background: var(--sr-surface); border-color: var(--line); }
-  :root:not([data-theme="light"]) .sr3d :is(.datos div, .campo :is(input, select), #link, .pasos li) { background: var(--sr-raised); border-color: var(--line); color: var(--sr-text); }
-  :root:not([data-theme="light"]) .sr3d :is(.datos dt, .campo > span, .tarjeta-titulo span, .medida, .pasos li::before, .nota a) { color: var(--sr-accent); }
+  :root:not([data-theme="light"]) .sr3d :is(.datos div, .campo :is(input, select), #link, #texto-chip, .pasos li) { background: var(--sr-raised); border-color: var(--line); color: var(--sr-text); }
+  :root:not([data-theme="light"]) .sr3d :is(.datos dt, .campo > span, .tarjeta-titulo span, .medida, .pasos li::before, .nota a, #v-listo > h3) { color: var(--sr-accent); }
   :root:not([data-theme="light"]) .sr3d .hero-actions button:not(.hero-primary) { border-color: var(--line); background: var(--sr-raised); color: var(--sr-text); }
   :root:not([data-theme="light"]) .sr3d .hero-actions button.hero-primary { background: #bfe6b8; color: #133821; border-color: #bfe6b8; }
   :root:not([data-theme="light"]) .sr3d .medida.mal { color: #ff8a80; }
@@ -5402,7 +5404,7 @@ html:not([data-theme="dark"]) .hero {
         </div>
         <h3>Datos para leer sin internet</h3>
         <textarea id="texto-chip" rows="5" readonly aria-label="Texto para grabar en el chip"></textarea>
-        <button type="button" id="grabar-chip" hidden>Grabar en el chip</button>
+        <div class="hero-actions"><button class="hero-primary" type="button" id="grabar-chip" hidden>Grabar en el chip</button></div>
         <div class="tarjeta-titulo" style="margin-top:18px"><h2>Grabar con NFC Tools</h2></div>
         <ol class="pasos">
           <li><span>En <b>Escribir</b>, prepará una lista nueva. Añadí un registro <b>URL / URI</b> y pegá el link de la ficha.</span></li>
