@@ -19,12 +19,12 @@ Landing page profesional con modo claro/oscuro, bilingüe (ES/EN), y animaciones
 - `maqueta.html` — Página de la pulsera con visor 3D y demo NFC animada. Abrila directamente en Chrome o Edge, o entrá desde **Explorar la pulsera en 3D y probar NFC** en la sección de demostración de la web.
 - `demo-lectura.html` — Simulador de lectura QR y NFC. Se abre desde el enlace al pie del visor.
 
-### Demostración para la feria
+### Demostración en vivo
 
-El **Recorrido de la feria**, arriba de la página, guía la presentación en tres pasos: ver la pulsera, destacar el chip en el despiece y simular su lectura sin internet.
+El **Recorrido de la demostración**, arriba de la página, guía la presentación en tres pasos: ver la pulsera, destacar el chip en el despiece y simular su lectura sin internet.
 
 1. Arrastrá para girar la pulsera. Acercá con la rueda, con dos dedos o con **+**. Los botones **Frente** e **Interior** cambian el ángulo.
-2. Tocá **Desarmar** para separar las seis piezas y usá **Separación** para acercarlas o alejarlas entre sí. Elegí una etiqueta, una pieza del modelo o un componente en la ficha técnica para leer qué función cumple. Usá **Pantalla completa** para proyectar el visor en la feria.
+2. Tocá **Desarmar** para separar las seis piezas y usá **Separación** para acercarlas o alejarlas entre sí. Elegí una etiqueta, una pieza del modelo o un componente en la ficha técnica para leer qué función cumple. Usá **Pantalla completa** para proyectar el visor en la exposición.
 3. En el despiece, seleccioná **Chip y antena NFC** para ver la pieza cuadrada debajo del QR. Tocá **Probar la lectura del chip** para simular el acercamiento de un celular y ver el grupo sanguíneo, las alergias y el contacto de emergencia sin internet. Para comparar con la ficha web está el simulador QR y NFC al pie de la página.
 
 Las dos páginas se pueden abrir sin conexión. El visor incluye un modelo conceptual basado en el diseño de `hardware/`; no sustituye el archivo CAD para impresión.
