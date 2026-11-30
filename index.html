@@ -5342,8 +5342,8 @@ html:not([data-theme="dark"]) .hero {
           <label class="campo"><span>Alergias</span><input name="a" maxlength="80" list="allergiesList" autocomplete="off" enterkeyhint="next" placeholder="Ej.: Penicilina, o ninguna"></label>
           <label class="campo ancho"><span>Enfermedades o condiciones</span><input name="c" maxlength="100" list="conditionsList" autocomplete="off" enterkeyhint="next" placeholder="Ej.: diabetes, epilepsia"></label>
           <label class="campo ancho"><span>Medicación</span><input name="m" maxlength="80" list="medsList" autocomplete="off" enterkeyhint="next" placeholder="Ej.: Enalapril, o ninguna"></label>
-          <label class="campo"><span>Contacto de emergencia</span><input name="cn" maxlength="40" list="contactosList" autocomplete="off" autocapitalize="words" enterkeyhint="next" placeholder="Ej.: Mamá"></label>
-          <label class="campo"><span>Teléfono del contacto</span><input name="ct" type="tel" maxlength="25" autocomplete="off" enterkeyhint="next" placeholder="Ej.: 3329 123456"></label>
+          <label class="campo"><span>Contacto de emergencia</span><input name="cn" maxlength="40" required list="contactosList" autocomplete="off" autocapitalize="words" enterkeyhint="next" placeholder="Ej.: Mamá"></label>
+          <label class="campo"><span>Teléfono del contacto</span><input name="ct" type="tel" maxlength="25" required pattern="[0-9 +\-\(\)]{6,25}" title="Escribí un teléfono, por ejemplo 3329 123456" autocomplete="off" enterkeyhint="next" placeholder="Ej.: 3329 123456"></label>
           <label class="campo"><span>Obra social</span><input name="o" maxlength="40" list="insuranceList" autocomplete="off" enterkeyhint="next" placeholder="Ej.: IOMA, PAMI, OSDE"></label>
           <label class="campo"><span>Localidad</span><input name="l" maxlength="40" list="localidadesList" autocomplete="address-level2" enterkeyhint="next" placeholder="Ej.: Baradero"></label>
           <fieldset class="campo ancho mf-domicilio" id="bloque-domicilio">
@@ -7784,7 +7784,7 @@ function initDownloads() {
   if (!zona) return;
   window.cargarMiFicha = function () {
     if (window.__fichaCargada) return; window.__fichaCargada = true;
-    var sc = document.createElement("script"); sc.type = "module"; sc.src = "./pulsera-3d/editar.mjs?v=8"; document.body.appendChild(sc);
+    var sc = document.createElement("script"); sc.type = "module"; sc.src = "./pulsera-3d/editar.mjs?v=9"; document.body.appendChild(sc);
   };
   if ("IntersectionObserver" in window) {
     var io = new IntersectionObserver(function (e) { if (e.some(function (x) { return x.isIntersecting; })) { io.disconnect(); window.cargarMiFicha(); } }, { rootMargin: "900px 0px" });

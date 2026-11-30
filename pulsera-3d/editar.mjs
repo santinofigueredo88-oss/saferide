@@ -180,10 +180,20 @@ function abrirPedido(fichaId) {
     for (const k of ['nombre', 'telefono', 'direccion', 'referencia']) if (previo[k]) form.elements[k].value = previo[k];
     if (previo.cantidad) form.elements.cantidad.value = String(previo.cantidad);
   }
+  completarQuienRecibe();
   actualizarPrecio();
   estado($('estado-pedido'), '');
   mostrar('f-pedido');
 }
+// «Quién la recibe» arranca con el nombre de la ficha elegida; si la persona escribe otro, se respeta.
+let nombreAuto = '';
+function completarQuienRecibe() {
+  const campo = $('f-pedido').elements.nombre;
+  if (campo.value.trim() && campo.value !== nombreAuto) return;
+  nombreAuto = fichas.find(f => f.id === $('pedido-ficha').value)?.datos.nombre || '';
+  campo.value = nombreAuto;
+}
+$('pedido-ficha').addEventListener('change', completarQuienRecibe);
 // Solo hacemos envíos a domicilio, y solo dentro de Baradero.
 const PRECIO = 12000, ENVIO = 2500;
 // Llega en 2 a 4 días hábiles (sin contar sábados ni domingos).
