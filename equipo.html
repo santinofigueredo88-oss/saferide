@@ -117,6 +117,41 @@
     .novedades h2 { font-size: clamp(1.2rem, 2.8vw, 1.5rem) !important; }
     :root[data-theme=dark] .novedades[data-hay=true] { border-color: var(--sr-accent); background: var(--sr-surface); }
     @media (max-width: 560px) { .pedido { grid-template-columns: 1fr; } .pedido canvas { justify-self: center; } .resumen { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    /* Tarjetas de pedido: lo que sigue arriba, el resto plegado */
+    .pedido2 { display: grid; gap: 10px; padding: 14px; border: 1px solid #e0ebe1; border-radius: 13px; background: #f6faf6; }
+    .pedido2 .cabeza { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+    .pedido2 .cabeza h3 { margin-right: auto; font-size: 1.1rem; letter-spacing: -.02em; }
+    .pedido2 .cabeza .chip-estado { margin: 0; }
+    .pedido2 .meta { color: var(--muted); font-size: .84rem; }
+    .pedido2 .aviso { padding: 9px 11px; border-radius: 10px; background: #fdf1d6; color: #5c3e00; font-size: .84rem; line-height: 1.45; }
+    .pedido2 .paso { display: grid; gap: 9px; padding: 12px; border: 1px solid #e0ebe1; border-radius: 11px; background: #fff; }
+    .pedido2[data-estado=nuevo] .paso, .pedido2[data-estado=grabado] .paso { border: 2px solid #2a7351; }
+    .pedido2 .paso-tit { color: #235f41; font: 750 .78rem/1.3 var(--mono); letter-spacing: .05em; text-transform: uppercase; }
+    .pedido2 .paso-txt { font-size: .92rem; line-height: 1.45; }
+    .pedido2 .hero-actions { margin: 0; }
+    .pedido2 .hero-actions :is(button, a.boton) { flex: 1 1 140px; min-height: 44px; }
+    .hero-actions a.boton { display: inline-flex; justify-content: center; align-items: center; gap: 7px; padding: 7px 13px; border: 1px solid #c9dcc9; border-radius: 11px; color: inherit; font-size: .85rem; font-weight: 720; text-decoration: none; }
+    .hero-actions a.boton.hero-primary { border-color: #254c39; background: var(--forest); color: #f2f8f3; }
+    .qr-paso { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 12px; align-items: center; margin-top: 8px; }
+    .qr-paso canvas { width: 150px; height: 150px; border: 1px solid #e0ebe1; border-radius: 10px; background: #fff; }
+    .qr-paso .hero-actions button { flex: 1 1 140px; min-height: 40px; }
+    .pedido2 details summary { padding: 4px 0; color: #235f41; font-size: .86rem; font-weight: 700; cursor: pointer; }
+    .pedido2 details[open] summary { margin-bottom: 8px; }
+    .pedido2 dl { display: grid; gap: 4px; font-size: .86rem; }
+    .pedido2 dl div { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 8px; }
+    .pedido2 dt { color: #35664b; font: 700 .7rem/1.6 var(--mono); text-transform: uppercase; }
+    .pedido2 dd { overflow-wrap: anywhere; }
+    .pedido2 .tam { margin-top: 6px; color: var(--muted); font: 600 .75rem/1.4 var(--mono); }
+    .pedido2 .pie { display: flex; justify-content: flex-end; margin-top: -4px; }
+    .pedido2 .pie .linkboton { font-size: .82rem; }
+    :root[data-theme=dark] .pedido2 { background: var(--sr-raised); border-color: var(--line); }
+    :root[data-theme=dark] .pedido2 .paso { background: var(--sr-surface); border-color: var(--line); }
+    :root[data-theme=dark] .pedido2:is([data-estado=nuevo], [data-estado=grabado]) .paso { border-color: var(--sr-accent); }
+    :root[data-theme=dark] .pedido2 .aviso { background: #3a2f12; color: #f4dc9c; }
+    :root[data-theme=dark] .pedido2 :is(.paso-tit, details summary, dt) { color: var(--sr-accent); }
+    :root[data-theme=dark] .hero-actions a.boton:not(.hero-primary) { border-color: var(--line); background: var(--sr-raised); color: var(--sr-text); }
+    :root[data-theme=dark] .qr-paso canvas { border-color: var(--line); }
+    @media (max-width: 560px) { .qr-paso { grid-template-columns: 1fr; } .qr-paso canvas { justify-self: center; width: 170px; height: 170px; } }
   </style>
   <script defer src="pulsera-3d/qrcode.js"></script>
 </head>
@@ -171,8 +206,8 @@
         <div class="resumen" id="resumen"></div>
         <div class="filtros" role="group" aria-label="Filtrar pedidos">
           <button type="button" data-f="pendientes" aria-pressed="true">Pendientes</button>
-          <button type="button" data-f="nuevo" aria-pressed="false">Nuevos</button>
-          <button type="button" data-f="grabado" aria-pressed="false">Grabados</button>
+          <button type="button" data-f="nuevo" aria-pressed="false">Por grabar</button>
+          <button type="button" data-f="grabado" aria-pressed="false">Por entregar</button>
           <button type="button" data-f="enviado" aria-pressed="false">Entregados</button>
           <button type="button" data-f="todos" aria-pressed="false">Todos</button>
         </div>
@@ -202,6 +237,6 @@
       <nav aria-label="Enlaces del proyecto"><a href="./index.html#mi-ficha">Mi ficha</a><a href="./index.html#pedido">Página de pedidos</a><a href="./index.html#pulsera-3d">Ver la pulsera</a><a href="./index.html#proyecto">Conocé el proyecto</a></nav>
     </footer>
   </main>
-  <script type="module" src="./pulsera-3d/equipo.mjs?v=6"></script>
+  <script type="module" src="./pulsera-3d/equipo.mjs?v=7"></script>
 </body>
 </html>

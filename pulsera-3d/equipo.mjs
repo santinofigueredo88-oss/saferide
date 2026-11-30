@@ -3,7 +3,7 @@ import { textoDelChip, medidaDelChip, grabarChip } from './chip.mjs';
 import { cargarFirebase, cargarAuth, linkDeFicha, fichaVieja, fechaDeFicha } from './fichas.mjs?v=2';
 
 const EQUIPO = ['santinofigueredo88@gmail.com'];
-const ESTADOS = { nuevo: 'NUEVO', grabado: 'GRABADO', enviado: 'ENTREGADO', cancelado: 'CANCELADO' };
+const ESTADOS = { nuevo: 'POR GRABAR', grabado: 'POR ENTREGAR', enviado: 'ENTREGADO', cancelado: 'CANCELADO' };
 // Desde el 25/11/2026: pulsera $12.000 y envío $2.500 (solo envíos en Baradero).
 // Los pedidos anteriores se cobran con los precios de ese momento ($8.000 y $1.000).
 const CAMBIO_PRECIO = Date.parse('2026-11-24T21:00:00-03:00');
@@ -205,14 +205,20 @@ function pintarFichas() {
     fila(dl, 'Contacto', [d.cn, d.ct].filter(Boolean).join(' · '));
     fila(dl, 'Localidad', d.l);
     const link = linkDeFicha(f.id, d);
-    const tam = document.createElement('p'); tam.className = 'tam'; tam.textContent = medidaDelChip(link);
-    izq.append(dl, tam);
+    izq.append(dl);
     const canvas = document.createElement('canvas');
     canvas.width = canvas.height = 480;
     const acciones = document.createElement('div');
     acciones.className = 'hero-actions';
     accionesDeLink(acciones, canvas, link, d.nombre);
-    art.append(izq, canvas, acciones);
+    const mas = document.createElement('details');
+    const sum = document.createElement('summary'); sum.textContent = 'QR y chip de esta ficha';
+    const qr = document.createElement('div'); qr.className = 'qr-paso';
+    qr.append(canvas, acciones);
+    const tam = document.createElement('p'); tam.className = 'tam'; tam.textContent = medidaDelChip(link);
+    mas.append(sum, qr, tam);
+    art.className = 'pedido2';
+    art.append(izq, mas);
     lista.append(art);
   }
 }
@@ -224,9 +230,9 @@ function chipNuevo() {
 }
 
 function resumen() {
-  const cuenta = e => pedidos.filter(p => p.estado === e).length;
-  const facturado = pedidos.filter(p => p.estado !== 'cancelado').reduce((t, p) => t + totalDe(p), 0);
-  const datos = [['Por grabar', cuenta('nuevo')], ['Por entregar', cuenta('grabado')], ['Entregados', cuenta('enviado')], ['Facturado', `$${facturado.toLocaleString('es-AR')}`]];
+  const de = (...es) => pedidos.filter(p => es.includes(p.estado));
+  const plata = ps => `$${ps.reduce((t, p) => t + totalDe(p), 0).toLocaleString('es-AR')}`;
+  const datos = [['Por grabar', de('nuevo').length], ['Por entregar', de('grabado').length], ['Por cobrar', plata(de('nuevo', 'grabado'))], ['Cobrado', plata(de('enviado'))]];
   $('resumen').replaceChildren(...datos.map(([t, v]) => {
     const d = document.createElement('div');
     const b = document.createElement('b'); b.textContent = v;
@@ -234,6 +240,11 @@ function resumen() {
     d.append(b, s); return d;
   }));
   $('total').textContent = `${pedidos.length} EN TOTAL`;
+  const cuantos = { pendientes: de('nuevo', 'grabado').length, nuevo: de('nuevo').length, grabado: de('grabado').length, enviado: de('enviado').length, todos: pedidos.length };
+  for (const b of document.querySelectorAll('[data-f]')) {
+    b.dataset.nombre ||= b.textContent;
+    b.textContent = `${b.dataset.nombre} · ${cuantos[b.dataset.f] ?? 0}`;
+  }
 }
 
 function dibujarQR(canvas, texto) {
@@ -263,8 +274,47 @@ function boton(texto, primario, accion) {
   return b;
 }
 
-async function cambiarEstado(p, estado) {
+async function cambiarEstado(p, estado, pregunta) {
+  if (pregunta && !confirm(pregunta)) return;
   await fs.updateDoc(fs.doc(db, 'pedidos', p.id), { estado, cambiado: fs.serverTimestamp() });
+}
+
+function haceCuanto(t) {
+  if (!ms(t)) return '';
+  const min = Math.max(1, Math.round((Date.now() - ms(t)) / 60000));
+  if (min < 60) return `hace ${min} min`;
+  const h = Math.round(min / 60);
+  if (h < 24) return `hace ${h} h`;
+  const d = Math.round(h / 24);
+  return `hace ${d} día${d > 1 ? 's' : ''}`;
+}
+
+// WhatsApp con números de Argentina: saca el +54, el 0 y el 15 si están, y arma 549 + 10 dígitos.
+function whatsapp(tel) {
+  let d = (tel || '').replace(/\D/g, '');
+  if (d.startsWith('549')) d = d.slice(3); else if (d.startsWith('54')) d = d.slice(2);
+  if (d.startsWith('0')) d = d.slice(1);
+  if (d.length === 12) for (const n of [4, 3, 2]) if (d.slice(n, n + 2) === '15') { d = d.slice(0, n) + d.slice(n + 2); break; }
+  return d.length === 10 ? `https://wa.me/549${d}` : '';
+}
+
+function enlace(texto, href, primario) {
+  const a = document.createElement('a');
+  a.href = href; a.textContent = texto;
+  a.className = 'boton' + (primario ? ' hero-primary' : '');
+  if (/^https?:/.test(href)) { a.target = '_blank'; a.rel = 'noopener'; }
+  return a;
+}
+
+function chico(texto, accion) {
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'linkboton'; b.textContent = texto;
+  b.addEventListener('click', accion);
+  return b;
+}
+
+function parrafo(clase, texto) {
+  const el = document.createElement('p'); el.className = clase; el.textContent = texto; return el;
 }
 
 function pintar() {
@@ -274,55 +324,98 @@ function pintar() {
   const lista = $('lista');
   lista.replaceChildren();
   $('vacio').hidden = visibles.length > 0;
-  for (const p of visibles) {
-    const art = document.createElement('article');
-    art.className = 'pedido';
-    const izq = document.createElement('div');
-    const h = document.createElement('h3');
-    h.textContent = `${p.cantidad} × pulsera · ${p.nombreFicha}`;
-    const meta = document.createElement('p');
-    meta.className = 'meta';
-    const cuando = p.creado?.toDate?.();
-    meta.textContent = `Pedido ${p.id.slice(0, 6).toUpperCase()}${cuando ? ' · ' + cuando.toLocaleString('es-AR', { dateStyle: 'short', timeStyle: 'short' }) : ''} · Total $${totalDe(p).toLocaleString('es-AR')}`;
-    const chip = document.createElement('span');
-    chip.className = 'chip-estado'; chip.dataset.e = p.estado; chip.textContent = ESTADOS[p.estado] || p.estado;
-    const dl = document.createElement('dl');
-    const e = p.envio || {};
-    fila(dl, 'Entrega', esRetiro(p) ? 'Retiro por el local · escribile para acordar dónde y cuándo' : `Envío a domicilio (+$${precios(p).ENVIO.toLocaleString('es-AR')})`);
-    fila(dl, 'Recibe', e.nombre);
-    fila(dl, 'Teléfono', e.telefono);
-    if (!esRetiro(p)) fila(dl, 'Dirección', [e.direccion, e.ciudad].filter(Boolean).join(', '));
-    fila(dl, 'Nota', e.referencia);
-    fila(dl, 'Mail', p.email);
-    fila(dl, 'Nota', p.nota);
-    if (p.ficha) {
-      fila(dl, 'Grupo', p.ficha.g);
-      fila(dl, 'Alergias', p.ficha.a);
-      fila(dl, 'Contacto', [p.ficha.cn, p.ficha.ct].filter(Boolean).join(' · '));
-      if (fichaVieja(p.ficha)) {
-        fila(dl, 'Revisar', `La ficha no se actualiza desde el ${fechaDeFicha(p.ficha).toLocaleDateString('es-AR')}. Avisale al cliente que revise sus datos y, si cambian, volvé a grabar el chip.`);
-      }
-    } else {
-      fila(dl, 'Ficha', 'El cliente borró la ficha');
-    }
-    izq.append(h, meta, chip);
-    if (esNuevo(p.creado)) izq.append(chipNuevo());
-    izq.append(dl);
-    const canvas = document.createElement('canvas');
-    canvas.width = canvas.height = 480;
-    const acciones = document.createElement('div');
-    acciones.className = 'hero-actions';
-    if (p.ficha) {
-      const link = linkDeFicha(p.fichaId, p.ficha);
-      accionesDeLink(acciones, canvas, link, p.nombreFicha);
-      const tam = document.createElement('p'); tam.className = 'tam'; tam.textContent = medidaDelChip(link);
-      izq.append(tam);
-    }
-    const sig = siguiente(p);
-    if (sig && p.ficha) acciones.append(boton(sig[1], true, () => cambiarEstado(p, sig[0])));
-    if (e.telefono) acciones.append(boton('Llamar', false, () => { location.href = `tel:${e.telefono.replace(/[^\d+]/g, '')}`; }));
-    if (p.estado === 'nuevo') acciones.append(boton('Cancelar', false, () => cambiarEstado(p, 'cancelado')));
-    art.append(izq, canvas, acciones);
-    lista.append(art);
+  for (const p of visibles) lista.append(tarjetaPedido(p));
+}
+
+function tarjetaPedido(p) {
+  const e = p.envio || {};
+  const total = `$${totalDe(p).toLocaleString('es-AR')}`;
+  const cantidad = `${p.cantidad} pulsera${p.cantidad > 1 ? 's' : ''}`;
+  const direccion = esRetiro(p) ? 'Retiro por el local' : [e.direccion, e.ciudad || 'Baradero'].filter(Boolean).join(', ');
+  const art = document.createElement('article');
+  art.className = 'pedido2'; art.dataset.estado = p.estado;
+
+  // Cabeza: quién, cuántas, cuándo y dónde
+  const cabeza = document.createElement('div'); cabeza.className = 'cabeza';
+  const h = document.createElement('h3'); h.textContent = `${p.nombreFicha} · ${cantidad}`;
+  const chip = document.createElement('span');
+  chip.className = 'chip-estado'; chip.dataset.e = p.estado; chip.textContent = ESTADOS[p.estado] || p.estado;
+  cabeza.append(h, chip);
+  if (esNuevo(p.creado)) cabeza.append(chipNuevo());
+  art.append(cabeza, parrafo('meta', `${haceCuanto(p.creado)} · ${direccion} · ${total}`));
+
+  // Avisos
+  if (!p.ficha) art.append(parrafo('aviso', 'El cliente borró la ficha: no se puede grabar. Escribile antes de seguir.'));
+  else if ((p.estado === 'grabado' || p.estado === 'enviado') && ms(p.ficha.actualizado) > ms(p.cambiado)) {
+    art.append(parrafo('aviso', `La ficha cambió después de ${p.estado === 'grabado' ? 'grabar' : 'entregar'} la pulsera. Si cambió el grupo, las alergias o el contacto, hay que volver a grabar el chip.`));
+  } else if (fichaVieja(p.ficha)) {
+    art.append(parrafo('aviso', `La ficha no se actualiza desde el ${fechaDeFicha(p.ficha).toLocaleDateString('es-AR')}. Pedile al cliente que revise sus datos.`));
   }
+
+  // El paso que sigue
+  const paso = document.createElement('div'); paso.className = 'paso';
+  const acciones = document.createElement('div'); acciones.className = 'hero-actions';
+  const link = p.ficha ? linkDeFicha(p.fichaId, p.ficha) : '';
+  const canvas = document.createElement('canvas'); canvas.width = canvas.height = 480;
+  const herramientas = document.createElement('div'); herramientas.className = 'hero-actions';
+  if (p.ficha) accionesDeLink(herramientas, canvas, link, p.nombreFicha);
+  const contacto = [];
+  if (e.telefono) contacto.push(enlace('Llamar', `tel:${e.telefono.replace(/[^\d+]/g, '')}`));
+  const wa = whatsapp(e.telefono);
+  if (wa) contacto.push(enlace('WhatsApp', wa));
+  if (!esRetiro(p) && e.direccion) contacto.push(enlace('Ver en el mapa', `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${e.direccion}, ${e.ciudad || 'Baradero'}, Buenos Aires`)}`));
+  const pie = document.createElement('div'); pie.className = 'pie';
+
+  if (p.estado === 'nuevo') {
+    paso.append(parrafo('paso-tit', 'Paso 1 · Grabar la pulsera'),
+      parrafo('paso-txt', `Grabá el chip${hayNFC ? ' con el botón' : ' (en un Android con Chrome, o con NFC Tools)'}, pegá el QR en la tapa y probá las dos lecturas con un celular.`));
+    if (p.ficha) {
+      const qr = document.createElement('div'); qr.className = 'qr-paso';
+      qr.append(canvas, herramientas);
+      paso.append(qr);
+      acciones.append(boton('Listo: quedó grabada', true, () => cambiarEstado(p, 'grabado')));
+    }
+    pie.append(chico('Cancelar pedido', () => cambiarEstado(p, 'cancelado', `¿Cancelar el pedido de ${p.nombreFicha}? Se puede volver a activar después.`)));
+  } else if (p.estado === 'grabado') {
+    paso.append(parrafo('paso-tit', `Paso 2 · Entregar y cobrar ${total}`),
+      parrafo('paso-txt', `${direccion}${e.referencia ? ' · ' + e.referencia : ''}. Recibe ${e.nombre || p.nombreFicha}${e.telefono ? ' · ' + e.telefono : ''}.${p.nota ? ' Nota: ' + p.nota : ''}`));
+    acciones.append(...contacto, boton('Entregada y cobrada', true, () => cambiarEstado(p, 'enviado', `¿Entregaste ${(p.cantidad || 1) > 1 ? `las ${p.cantidad} pulseras` : 'la pulsera'} a ${e.nombre || p.nombreFicha} y cobraste ${total}?`)));
+    pie.append(chico('Volver a «por grabar»', () => cambiarEstado(p, 'nuevo', '¿Volver este pedido a «por grabar»?')));
+  } else if (p.estado === 'enviado') {
+    paso.append(parrafo('paso-tit', 'Entregada'), parrafo('paso-txt', `Se entregó ${haceCuanto(p.cambiado)} y se cobraron ${total}.`));
+    pie.append(chico('Deshacer: no se entregó', () => cambiarEstado(p, 'grabado', '¿Volver este pedido a «por entregar»?')));
+  } else {
+    paso.append(parrafo('paso-tit', 'Pedido cancelado'));
+    pie.append(chico('Volver a activarlo', () => cambiarEstado(p, 'nuevo', '¿Volver a activar este pedido?')));
+  }
+  if (acciones.childElementCount) paso.append(acciones);
+  art.append(paso);
+
+  // Todo lo demás, a mano pero plegado
+  const mas = document.createElement('details');
+  const sum = document.createElement('summary'); sum.textContent = 'Ver datos del pedido y de la ficha';
+  const dl = document.createElement('dl');
+  fila(dl, 'Recibe', e.nombre);
+  fila(dl, 'Teléfono', e.telefono);
+  fila(dl, 'Dirección', esRetiro(p) ? 'Retiro por el local' : [e.direccion, e.ciudad].filter(Boolean).join(', '));
+  fila(dl, 'Referencia', e.referencia);
+  fila(dl, 'Nota', p.nota);
+  fila(dl, 'Mail', p.email);
+  fila(dl, 'Total', `${total} (${cantidad}${esRetiro(p) ? '' : ` + envío $${precios(p).ENVIO.toLocaleString('es-AR')}`})`);
+  fila(dl, 'Pedido', `${p.id.slice(0, 6).toUpperCase()} · ${p.creado?.toDate?.().toLocaleString('es-AR', { dateStyle: 'short', timeStyle: 'short' }) || ''}`);
+  if (p.ficha) {
+    fila(dl, 'Grupo', p.ficha.g);
+    fila(dl, 'Alergias', p.ficha.a);
+    fila(dl, 'Contacto', [p.ficha.cn, p.ficha.ct].filter(Boolean).join(' · '));
+    fila(dl, 'Chip', medidaDelChip(link));
+  }
+  mas.append(sum, dl);
+  if (p.ficha && p.estado !== 'nuevo') {
+    const qr = document.createElement('div'); qr.className = 'qr-paso';
+    qr.append(canvas, herramientas);
+    mas.append(qr);
+  }
+  art.append(mas);
+  if (pie.childElementCount) art.append(pie);
+  return art;
 }
