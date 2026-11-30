@@ -4083,6 +4083,7 @@ html:not([data-theme="dark"]) .hero {
 .tec-item dd { margin: 4px 0 0; display: grid; gap: 2px; }
 .tec-item strong { color: var(--text-primary); font-size: clamp(1.25rem, 1rem + 1vw, 1.6rem); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
 .tec-item span { color: var(--text-secondary); font-size: .84rem; line-height: 1.4; }
+.tec-item.aviso { grid-column: 1 / -1; border-color: color-mix(in srgb, var(--accent-fg) 45%, var(--surface-border)); }
 @media (hover: hover) { .tec-item:hover { transform: translateY(-2px); border-color: var(--accent-fg); box-shadow: 0 14px 30px -22px rgba(var(--accent-rgb), .7); } }
 @media (max-width: 860px) { .tec { grid-template-columns: 1fr; } }
 @media (max-width: 520px) { .tec-item { padding: 12px; } .tec-item strong { font-size: 1.12rem; } .tec-item span { font-size: .78rem; } }
@@ -4754,6 +4755,7 @@ html:not([data-theme="dark"]) .hero {
           <div class="tec-item"><dt data-i18n="tec.qr">Código QR</dt><dd><strong>20 × 20 mm</strong><span data-i18n="tec.qrDet">Pegado sobre la tapa, al ras</span></dd></div>
           <div class="tec-item"><dt data-i18n="tec.tapa">Tapa</dt><dd><strong>Ø 31 mm</strong><span data-i18n="tec.tapaDet">1,2 mm de espesor, entra a presión</span></dd></div>
           <div class="tec-item"><dt data-i18n="tec.largo">Largo total</dt><dd><strong>216 mm</strong><span data-i18n="tec.largoDet">Con un cierre de perno a presión de 3 mm</span></dd></div>
+          <div class="tec-item aviso"><dt data-i18n="tec.metal">Sin metal</dt><dd><strong data-i18n="tec.metalVal">0 piezas de metal</strong><span data-i18n="tec.metalDet">Ni el cierre lleva metal, porque el metal cerca del chip bloquea el NFC. No la uses pegada a relojes, pulseras o anillos de metal: si pasa, el QR sigue funcionando.</span></dd></div>
         </dl>
       </div>
     </div>
@@ -5460,6 +5462,15 @@ html:not([data-theme="dark"]) .hero {
         </div>
         <div class="faq-item">
           <button class="faq-question" aria-expanded="false">
+            <span data-i18n="faq.qMetal">¿La puedo usar junto a un reloj o una pulsera de metal?</span>
+            <svg class="icon" aria-hidden="true"><use href="#icon-chevron-down"></use></svg>
+          </button>
+          <div class="faq-answer-wrap"><div class="faq-answer">
+            <p data-i18n="faq.aMetal">Mejor no pegada a ella. El chip NFC funciona con un campo magnético muy débil, de pocos centímetros, y el metal cerca de la etiqueta le “roba” esa energía: el celular no la lee o tiene que acercarse mucho más. Por eso la pulsera no tiene ninguna pieza de metal, ni siquiera el cierre. Usala en la otra muñeca o separada de relojes, smartwatches, pulseras y anillos de metal, y no le pegues stickers metalizados sobre la tapa. También pueden trabar la lectura las fundas del celular con placa de metal o imán (anillos magnéticos, tarjeteros) y otras tarjetas NFC encimadas, como la SUBE o un llavero de acceso, porque el celular puede leer la otra tarjeta. Si el chip no se lee, el QR y los datos impresos funcionan igual: al QR no lo afecta el metal.</p>
+          </div></div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-question" aria-expanded="false">
             <span data-i18n="faq.q4">¿Cualquier celular puede leer el QR?</span>
             <svg class="icon" aria-hidden="true"><use href="#icon-chevron-down"></use></svg>
           </button>
@@ -5893,7 +5904,7 @@ const translations = {
   es: {
     meta: { title: "Safe.Ride — Tu información, a tiempo." },
     a11y: { skip: "Saltar al contenido" },
-    tec: { eyebrow: "Ficha técnica", title: "Medidas y materiales", subtitle: "Todo lo que tiene la pulsera que te entregamos.", foto: "Vista de arriba, abierta · pulsera v2", dibujoAgujeros: "7 agujeros · cada 5 mm", fotoAlt: "Vista de arriba de la pulsera Safe.Ride, con el centro redondo y el QR", material: "Material", materialDet: "Flexible, se imprime plana y se curva sola en la muñeca", muneca: "Muñecas", munecaDet: "7 agujeros, uno cada 5 mm", correa: "Correa", correaDet: "Ancho y espesor, con bordes redondeados", centro: "Centro", centroDet: "Redondo y bajo: 4,4 mm de alto", nfc: "Chip NFC", nfcDet: "Etiqueta NTAG215/216 debajo de la tapa", qr: "Código QR", qrDet: "Pegado sobre la tapa, al ras", tapa: "Tapa", tapaDet: "1,2 mm de espesor, entra a presión", largo: "Largo total", largoDet: "Con un cierre de perno a presión de 3 mm" },
+    tec: { eyebrow: "Ficha técnica", title: "Medidas y materiales", subtitle: "Todo lo que tiene la pulsera que te entregamos.", foto: "Vista de arriba, abierta · pulsera v2", dibujoAgujeros: "7 agujeros · cada 5 mm", fotoAlt: "Vista de arriba de la pulsera Safe.Ride, con el centro redondo y el QR", material: "Material", materialDet: "Flexible, se imprime plana y se curva sola en la muñeca", muneca: "Muñecas", munecaDet: "7 agujeros, uno cada 5 mm", correa: "Correa", correaDet: "Ancho y espesor, con bordes redondeados", centro: "Centro", centroDet: "Redondo y bajo: 4,4 mm de alto", nfc: "Chip NFC", nfcDet: "Etiqueta NTAG215/216 debajo de la tapa", qr: "Código QR", qrDet: "Pegado sobre la tapa, al ras", tapa: "Tapa", tapaDet: "1,2 mm de espesor, entra a presión", largo: "Largo total", largoDet: "Con un cierre de perno a presión de 3 mm", metal: "Sin metal", metalVal: "0 piezas de metal", metalDet: "Ni el cierre lleva metal, porque el metal cerca del chip bloquea el NFC. No la uses pegada a relojes, pulseras o anillos de metal: si pasa, el QR sigue funcionando." },
     p3d: { eyebrow: "En 3D", title: "Mirala por dentro", subtitle: "La pulsera completa, con el chip NFC y cada una de sus piezas." },
     nav: {
       inicio: "Inicio",
@@ -6213,6 +6224,8 @@ const translations = {
       a2: "Tu ficha no se borra. Nos avisás, desactivamos el código de esa pulsera y te asignamos uno nuevo.",
       q3: "¿Necesito internet para que funcione?",
       a3: "Para la ficha completa, sí: el QR y el NFC abren un enlace a tu ficha, así que el celular que escanea necesita internet en ese momento. Pero si no hay internet, el chip NFC igual muestra lo justo y necesario, porque lo lleva guardado adentro: grupo sanguíneo, alergias y contacto de emergencia. Para cargar o actualizar tus datos sí necesitás conexión.",
+      qMetal: "¿La puedo usar junto a un reloj o una pulsera de metal?",
+      aMetal: "Mejor no pegada a ella. El chip NFC funciona con un campo magnético muy débil, de pocos centímetros, y el metal cerca de la etiqueta le “roba” esa energía: el celular no la lee o tiene que acercarse mucho más. Por eso la pulsera no tiene ninguna pieza de metal, ni siquiera el cierre. Usala en la otra muñeca o separada de relojes, smartwatches, pulseras y anillos de metal, y no le pegues stickers metalizados sobre la tapa. También pueden trabar la lectura las fundas del celular con placa de metal o imán (anillos magnéticos, tarjeteros) y otras tarjetas NFC encimadas, como la SUBE o un llavero de acceso, porque el celular puede leer la otra tarjeta. Si el chip no se lee, el QR y los datos impresos funcionan igual: al QR no lo afecta el metal.",
       q4: "¿Cualquier celular puede leer el QR?",
       a4: "Sí, alcanza con la cámara. No hace falta instalar ninguna aplicación.",
       q5: "¿Cuánto sale?",
@@ -6288,7 +6301,7 @@ const translations = {
   en: {
     meta: { title: "Safe.Ride — Your information, in time." },
     a11y: { skip: "Skip to content" },
-    tec: { eyebrow: "Tech specs", title: "Sizes and materials", subtitle: "Everything in the bracelet we deliver.", foto: "Top view, open · bracelet v2", dibujoAgujeros: "7 holes · every 5 mm", fotoAlt: "Top view of the Safe.Ride bracelet, with the round center and the QR", material: "Material", materialDet: "Flexible, printed flat, it curves around the wrist by itself", muneca: "Wrists", munecaDet: "7 holes, one every 5 mm", correa: "Strap", correaDet: "Width and thickness, with rounded edges", centro: "Center", centroDet: "Round and low: 4.4 mm high", nfc: "NFC chip", nfcDet: "NTAG215/216 tag under the cover", qr: "QR code", qrDet: "Stuck on the cover, flush", tapa: "Cover", tapaDet: "1.2 mm thick, press-fit", largo: "Total length", largoDet: "With a 3 mm press-fit pin clasp" },
+    tec: { eyebrow: "Tech specs", title: "Sizes and materials", subtitle: "Everything in the bracelet we deliver.", foto: "Top view, open · bracelet v2", dibujoAgujeros: "7 holes · every 5 mm", fotoAlt: "Top view of the Safe.Ride bracelet, with the round center and the QR", material: "Material", materialDet: "Flexible, printed flat, it curves around the wrist by itself", muneca: "Wrists", munecaDet: "7 holes, one every 5 mm", correa: "Strap", correaDet: "Width and thickness, with rounded edges", centro: "Center", centroDet: "Round and low: 4.4 mm high", nfc: "NFC chip", nfcDet: "NTAG215/216 tag under the cover", qr: "QR code", qrDet: "Stuck on the cover, flush", tapa: "Cover", tapaDet: "1.2 mm thick, press-fit", largo: "Total length", largoDet: "With a 3 mm press-fit pin clasp", metal: "No metal", metalVal: "0 metal parts", metalDet: "Not even the clasp, because metal near the chip blocks NFC. Don't wear it right against metal watches, bracelets or rings: if it happens, the QR still works." },
     p3d: { eyebrow: "In 3D", title: "See it from the inside", subtitle: "The whole bracelet, with the NFC chip and each of its parts." },
     nav: {
       inicio: "Home",
@@ -6608,6 +6621,8 @@ const translations = {
       a2: "Your ID isn't deleted. Let us know, we deactivate that bracelet's code and assign you a new one.",
       q3: "Do I need internet for it to work?",
       a3: "For the full ID, yes: the QR and the NFC open a link to your ID, so the scanning phone needs internet at that moment. But with no internet, the NFC chip still shows the essentials, because it stores them inside: blood type, allergies and emergency contact. You do need a connection to load or update your data.",
+      qMetal: "Can I wear it next to a metal watch or bracelet?",
+      aMetal: "Better not right against it. The NFC chip works with a very weak magnetic field, just a few centimeters long, and metal close to the tag soaks up that energy: the phone can't read it or has to get much closer. That's why the bracelet has no metal parts, not even the clasp. Wear it on the other wrist or away from metal watches, smartwatches, bracelets and rings, and don't put metallic stickers on the cover. Phone cases with a metal plate or a magnet (magnetic rings, card holders) and other NFC cards stacked on top, like a transit card or an access fob, can also block the reading, because the phone may read the other card. If the chip can't be read, the QR and the printed data still work: metal doesn't affect the QR.",
       q4: "Can any phone read the QR?",
       a4: "Yes, a camera is enough. No app needs to be installed.",
       q5: "How much is it?",
