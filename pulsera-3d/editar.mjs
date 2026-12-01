@@ -1,4 +1,4 @@
-import { textoDelChip, medidaDelChip, grabarChip } from './chip.mjs';
+import { textoDelChip, medidaDelChip, grabarChip } from './chip.mjs?v=2';
 // Página "Mi ficha": entrar con Google, crear la ficha y cambiar los datos médicos.
 import { cargarFirebase, cargarAuth, CAMPOS, nuevoCodigo, linkDeFicha, fichaVieja } from './fichas.mjs?v=2';
 

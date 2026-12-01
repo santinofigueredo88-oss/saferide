@@ -1,4 +1,4 @@
-import { textoDelChip, medidaDelChip, grabarChip } from './chip.mjs';
+import { textoDelChip, medidaDelChip, grabarChip } from './chip.mjs?v=2';
 // Panel del equipo: ver los pedidos, imprimir el QR, grabar el chip y marcar el avance.
 import { cargarFirebase, cargarAuth, linkDeFicha, fichaVieja, fechaDeFicha } from './fichas.mjs?v=2';
 

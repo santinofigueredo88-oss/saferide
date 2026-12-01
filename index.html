@@ -7784,7 +7784,7 @@ function initDownloads() {
   if (!zona) return;
   window.cargarMiFicha = function () {
     if (window.__fichaCargada) return; window.__fichaCargada = true;
-    var sc = document.createElement("script"); sc.type = "module"; sc.src = "./pulsera-3d/editar.mjs?v=9"; document.body.appendChild(sc);
+    var sc = document.createElement("script"); sc.type = "module"; sc.src = "./pulsera-3d/editar.mjs?v=10"; document.body.appendChild(sc);
   };
   if ("IntersectionObserver" in window) {
     var io = new IntersectionObserver(function (e) { if (e.some(function (x) { return x.isIntersecting; })) { io.disconnect(); window.cargarMiFicha(); } }, { rootMargin: "900px 0px" });
