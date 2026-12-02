@@ -183,6 +183,7 @@
       <p class="eyebrow"><span></span> PANEL DEL EQUIPO</p>
       <h1>Pedidos y fichas<br><em>para grabar.</em></h1>
       <p class="lede">Mirá qué pulseras pidieron y qué fichas hay cargadas. De cada una sacás el QR, grabás el chip NFC y marcás el avance.</p>
+      <p class="estado" id="estado-carga" role="status">CONECTANDO…</p>
 
       <section class="tarjeta" id="v-entrar" hidden>
         <div class="tarjeta-titulo"><h2>Solo para el equipo</h2><span>INGRESAR</span></div>
@@ -225,7 +226,7 @@
           <button type="button" data-ff="revisar" aria-pressed="false">Para revisar</button>
           <button type="button" data-ff="todas" aria-pressed="false">Todas</button>
         </div>
-        <label class="buscar"><span class="sr-only">Buscar ficha por nombre</span><input id="buscar" type="search" placeholder="Buscar por nombre…" autocomplete="off"></label>
+        <label class="buscar"><span class="sr-only">Buscar ficha por nombre o código</span><input id="buscar" type="search" placeholder="Buscar por nombre o código…" autocomplete="off"></label>
         <div class="lista" id="lista-fichas" style="display:grid;gap:10px"></div>
         <p class="nota" id="vacio-fichas" hidden>No hay fichas en esta lista.</p>
         <p class="nota" id="nfc-ayuda"></p>
@@ -237,6 +238,6 @@
       <nav aria-label="Enlaces del proyecto"><a href="./index.html#mi-ficha">Mi ficha</a><a href="./index.html#pedido">Página de pedidos</a><a href="./index.html#pulsera-3d">Ver la pulsera</a><a href="./index.html#proyecto">Conocé el proyecto</a></nav>
     </footer>
   </main>
-  <script type="module" src="./pulsera-3d/equipo.mjs?v=8"></script>
+  <script type="module" src="./pulsera-3d/equipo.mjs?v=9"></script>
 </body>
 </html>

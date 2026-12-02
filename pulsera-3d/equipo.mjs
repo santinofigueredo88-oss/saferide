@@ -25,8 +25,15 @@ const ms = t => (t?.seconds || 0) * 1000;
 const esNuevo = t => ms(t) > visto;
 
 const $ = id => document.getElementById(id);
-const { fs, db } = await cargarFirebase();
-const { auth, sesion } = await cargarAuth();
+let fs, db, auth, sesion;
+try {
+  ({ fs, db } = await cargarFirebase());
+  ({ auth, sesion } = await cargarAuth());
+} catch (e) {
+  $('estado-carga').textContent = 'NO SE PUDO CONECTAR. REVISÁ INTERNET Y RECARGÁ LA PÁGINA.';
+  $('estado-carga').classList.add('mal');
+  throw e;
+}
 let pedidos = [];
 let fichas = [];
 let filtro = 'pendientes';
@@ -46,8 +53,11 @@ $('entrar').addEventListener('click', async () => {
 $('salir').addEventListener('click', () => auth.signOut(sesion));
 
 auth.onAuthStateChanged(sesion, async u => {
+  $('estado-carga').hidden = true;
+  dejarDeEscuchar();
   $('v-panel').hidden = true;
   $('v-fichas').hidden = true;
+  $('v-novedades').hidden = true;
   $('v-entrar').hidden = false;
   if (!u) return;
   if (!EQUIPO.includes(u.email)) {
@@ -65,6 +75,7 @@ auth.onAuthStateChanged(sesion, async u => {
 
 // ---------- Novedades: qué llegó desde la última visita ----------
 let avisados = null; // ids ya conocidos, para avisar solo lo que llega con el panel abierto
+function poner(el, texto) { if (el.textContent !== texto) el.textContent = texto; }
 function pintarNovedades() {
   const pn = pedidos.filter(p => esNuevo(p.creado));
   const fn = fichas.filter(f => esNuevo(f.datos.actualizado));
@@ -74,16 +85,16 @@ function pintarNovedades() {
   if (fn.length) partes.push(`${fn.length} ficha${fn.length > 1 ? 's' : ''} nueva${fn.length > 1 ? 's' : ''} o cambiada${fn.length > 1 ? 's' : ''}`);
   const caja = $('v-novedades');
   caja.dataset.hay = String(partes.length > 0);
-  $('novedades-titulo').textContent = partes.length ? `¡Llegó algo! ${partes.join(' y ')}.` : 'No llegó nada nuevo.';
-  $('novedades-texto').textContent = (visto ? `Desde tu última visita (${new Date(visto).toLocaleString('es-AR', { dateStyle: 'short', timeStyle: 'short' })}). ` : 'Es tu primera visita desde este navegador. ')
+  poner($('novedades-titulo'), partes.length ? `¡Llegó algo! ${partes.join(' y ')}.` : 'No llegó nada nuevo.');
+  poner($('novedades-texto'), (visto ? `Desde tu última visita (${new Date(visto).toLocaleString('es-AR', { dateStyle: 'short', timeStyle: 'short' })}). ` : 'Es tu primera visita desde este navegador. ')
     + (pendientes ? `Hay ${pendientes} pedido${pendientes > 1 ? 's' : ''} por grabar.` : 'No hay pedidos por grabar.')
-    + ' Esta página se actualiza sola mientras la tengas abierta.';
+    + ' Esta página se actualiza sola mientras la tengas abierta.');
   $('ya-visto').hidden = partes.length === 0;
   document.title = `${partes.length ? `(${pn.length + fn.length}) ` : ''}Safe.Ride · Equipo`;
 }
 $('ya-visto').addEventListener('click', () => {
   visto = Date.now(); guardarVisto(visto);
-  pintar(); pintarFichas(); pintarNovedades();
+  repintar();
 });
 const puedeAvisar = 'Notification' in window;
 $('avisarme').hidden = !puedeAvisar || Notification.permission === 'granted';
@@ -106,27 +117,64 @@ for (const b of document.querySelectorAll('[data-f]')) {
 }
 
 // Escucha la base de datos: si entra un pedido o una ficha, aparece sin recargar.
+// «estimate»: mientras un cambio se está guardando, la hora del servidor todavía no llegó;
+// sin esto viene vacía y el panel mostraba un aviso falso de «la ficha cambió».
+const CON_HORA = { serverTimestamps: 'estimate' };
 let fichasPorId = new Map();
+let cortes = [];
 function unir() { for (const p of pedidos) p.ficha = fichasPorId.get(p.fichaId) || null; }
+function repintar() { unir(); pintar(); pintarFichas(); pintarNovedades(); }
+function dejarDeEscuchar() {
+  for (const cortar of cortes) cortar();
+  cortes = [];
+  pedidos = []; fichas = []; fichasPorId = new Map(); avisados = null;
+  cachePedidos.clear(); cacheFichas.clear();
+  $('lista').replaceChildren(); $('lista-fichas').replaceChildren();
+  document.title = 'Safe.Ride · Equipo';
+}
 function escuchar() {
-  fs.onSnapshot(fs.collection(db, 'pedidos'), res => {
-    pedidos = res.docs.map(d => ({ id: d.id, ...d.data() }))
+  cortes.push(fs.onSnapshot(fs.collection(db, 'pedidos'), res => {
+    pedidos = res.docs.map(d => ({ id: d.id, ...d.data(CON_HORA) }))
       .sort((a, b) => ms(b.creado) - ms(a.creado));
     if (avisados) {
       for (const p of pedidos) if (!avisados.has(p.id)) avisar('Nuevo pedido de Safe.Ride', `${p.cantidad} × pulsera para ${p.nombreFicha} · ${esRetiro(p) ? 'retiro' : 'envío a domicilio'}`);
     }
     avisados = new Set(pedidos.map(p => p.id));
-    unir(); pintar(); pintarFichas(); pintarNovedades();
-  }, err => { console.error(err); $('novedades-titulo').textContent = 'No se pudieron leer los pedidos. Revisá la conexión.'; });
+    repintar();
+  }, err => { console.error(err); poner($('novedades-titulo'), 'No se pudieron leer los pedidos. Revisá la conexión y recargá.'); }));
   let primeraVez = true;
-  fs.onSnapshot(fs.collection(db, 'fichas'), res => {
+  cortes.push(fs.onSnapshot(fs.collection(db, 'fichas'), res => {
     if (!primeraVez) for (const c of res.docChanges()) if (c.type === 'added') avisar('Nueva ficha médica en Safe.Ride', c.doc.data().nombre || '');
     primeraVez = false;
-    fichas = res.docs.map(d => ({ id: d.id, datos: d.data() }))
+    fichas = res.docs.map(d => ({ id: d.id, datos: d.data(CON_HORA) }))
       .sort((a, b) => ms(b.datos.actualizado) - ms(a.datos.actualizado));
     fichasPorId = new Map(fichas.map(f => [f.id, f.datos]));
-    unir(); pintar(); pintarFichas(); pintarNovedades();
-  }, err => console.error(err));
+    repintar();
+  }, err => { console.error(err); poner($('novedades-titulo'), 'No se pudieron leer las fichas. Revisá la conexión y recargá.'); }));
+}
+
+// Cada tarjeta se rehace solo si cambiaron sus datos. Antes se rehacían todas cada vez que
+// cualquier persona guardaba su ficha: se cerraba lo que estaba abierto y se cortaba la grabación del chip.
+const cachePedidos = new Map();
+const cacheFichas = new Map();
+const firmaDe = (...partes) => JSON.stringify(partes, (k, v) => (v && typeof v.toMillis === 'function' ? v.toMillis() : v));
+function reusar(cache, clave, firma, crear) {
+  const antes = cache.get(clave);
+  if (antes && antes.firma === firma) return antes.nodo;
+  const nodo = crear();
+  // Si se rehace, que quede abierto lo que estaba abierto.
+  if (antes) {
+    const abiertos = [...antes.nodo.querySelectorAll('details')].map(d => d.open);
+    nodo.querySelectorAll('details').forEach((d, i) => { if (abiertos[i]) d.open = true; });
+  }
+  cache.set(clave, { firma, nodo });
+  return nodo;
+}
+// Pone las tarjetas en la lista sin mover las que ya están en su lugar (así no se pierde el foco).
+function ponerEnLista(lista, nodos, cache, claves) {
+  const ahora = [...lista.children];
+  if (ahora.length !== nodos.length || ahora.some((n, i) => n !== nodos[i])) lista.replaceChildren(...nodos);
+  for (const clave of [...cache.keys()]) if (!claves.has(clave)) cache.delete(clave);
 }
 
 // ---------- Fichas: todas, con o sin pedido ----------
@@ -146,7 +194,8 @@ $('nfc-ayuda').textContent = hayNFC
 function conPedido(id) { return pedidos.some(p => p.fichaId === id && p.estado !== 'cancelado'); }
 
 function accionesDeLink(acciones, canvas, link, nombre) {
-  dibujarQR(canvas, link);
+  let listo = false;
+  const dibujar = () => { if (!listo && typeof qrcode === 'function') { dibujarQR(canvas, link); listo = true; } };
   canvas.setAttribute('aria-label', `QR de la ficha de ${nombre}`);
   if (hayNFC) acciones.append(boton('Grabar en el chip', true, ev => grabarChip(link, ev.target)));
   for (const [etiqueta, valor] of [['Copiar link del chip', link], ['Copiar texto sin internet', textoDelChip(link)]]) {
@@ -158,17 +207,24 @@ function accionesDeLink(acciones, canvas, link, nombre) {
     }));
   }
   acciones.append(boton('Descargar QR', false, () => {
+    dibujar();
     const a = document.createElement('a');
     a.href = canvas.toDataURL('image/png');
     a.download = `qr-saferide-${nombre.replace(/\s+/g, '-').toLowerCase()}.png`;
     a.click();
   }));
+  return dibujar;
+}
+// Dibuja el QR cuando se abre el desplegable que lo contiene.
+function alAbrir(details, dibujar) {
+  details.addEventListener('toggle', () => { if (details.open) dibujar(); });
 }
 
+const simple = t => (t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 function pintarFichas() {
-  const q = $('buscar').value.trim().toLowerCase();
+  const q = simple($('buscar').value.trim());
   const visibles = fichas.filter(f => {
-    if (q && !f.datos.nombre.toLowerCase().includes(q)) return false;
+    if (q && !simple(f.datos.nombre).includes(q) && !f.id.toLowerCase().startsWith(q)) return false;
     if (filtroFichas === 'sin') return !conPedido(f.id);
     if (filtroFichas === 'con') return conPedido(f.id);
     if (filtroFichas === 'revisar') return fichaVieja(f.datos);
@@ -176,51 +232,54 @@ function pintarFichas() {
   });
   const sin = fichas.filter(f => !conPedido(f.id)).length;
   $('total-fichas').textContent = `${fichas.length} EN TOTAL · ${sin} SIN PEDIDO`;
-  const lista = $('lista-fichas');
-  lista.replaceChildren();
   $('vacio-fichas').hidden = visibles.length > 0;
-  for (const f of visibles) {
-    const d = f.datos;
-    const art = document.createElement('article');
-    art.className = 'pedido';
-    const izq = document.createElement('div');
-    const h = document.createElement('h3'); h.textContent = d.nombre;
-    const meta = document.createElement('p'); meta.className = 'meta';
-    const cuando = fechaDeFicha(d);
-    meta.textContent = `Ficha ${f.id.slice(0, 6).toUpperCase()}${cuando ? ' · actualizada el ' + cuando.toLocaleDateString('es-AR') : ''}`;
-    const chip = document.createElement('span');
-    const tiene = conPedido(f.id);
-    chip.className = 'chip-estado'; chip.dataset.e = tiene ? 'con' : 'sin';
-    chip.textContent = tiene ? 'CON PEDIDO' : 'SIN PEDIDO';
-    izq.append(h, meta, chip);
-    if (esNuevo(d.actualizado)) izq.append(chipNuevo());
-    if (fichaVieja(d)) {
-      const r = document.createElement('span');
-      r.className = 'chip-estado'; r.dataset.e = 'revisar'; r.textContent = 'MÁS DE UN AÑO';
-      izq.append(r);
-    }
-    const dl = document.createElement('dl');
-    fila(dl, 'Grupo', d.g);
-    fila(dl, 'Alergias', d.a);
-    fila(dl, 'Contacto', [d.cn, d.ct].filter(Boolean).join(' · '));
-    fila(dl, 'Localidad', d.l);
-    const link = linkDeFicha(f.id, d);
-    izq.append(dl);
-    const canvas = document.createElement('canvas');
-    canvas.width = canvas.height = 480;
-    const acciones = document.createElement('div');
-    acciones.className = 'hero-actions';
-    accionesDeLink(acciones, canvas, link, d.nombre);
-    const mas = document.createElement('details');
-    const sum = document.createElement('summary'); sum.textContent = 'QR y chip de esta ficha';
-    const qr = document.createElement('div'); qr.className = 'qr-paso';
-    qr.append(canvas, acciones);
-    const tam = document.createElement('p'); tam.className = 'tam'; tam.textContent = medidaDelChip(link);
-    mas.append(sum, qr, tam);
-    art.className = 'pedido2';
-    art.append(izq, mas);
-    lista.append(art);
+  const nodos = visibles.map(f => reusar(cacheFichas, f.id,
+    firmaDe(f.datos, conPedido(f.id), esNuevo(f.datos.actualizado)), () => tarjetaFicha(f)));
+  ponerEnLista($('lista-fichas'), nodos, cacheFichas, new Set(visibles.map(f => f.id)));
+}
+
+function tarjetaFicha(f) {
+  const d = f.datos;
+  const art = document.createElement('article');
+  art.className = 'pedido';
+  const izq = document.createElement('div');
+  const h = document.createElement('h3'); h.textContent = d.nombre;
+  const meta = document.createElement('p'); meta.className = 'meta';
+  const cuando = fechaDeFicha(d);
+  meta.textContent = `Ficha ${f.id.slice(0, 6).toUpperCase()}${cuando ? ' · actualizada el ' + cuando.toLocaleDateString('es-AR') : ''}`;
+  const chip = document.createElement('span');
+  const tiene = conPedido(f.id);
+  chip.className = 'chip-estado'; chip.dataset.e = tiene ? 'con' : 'sin';
+  chip.textContent = tiene ? 'CON PEDIDO' : 'SIN PEDIDO';
+  izq.append(h, meta, chip);
+  if (esNuevo(d.actualizado)) izq.append(chipNuevo());
+  if (fichaVieja(d)) {
+    const r = document.createElement('span');
+    r.className = 'chip-estado'; r.dataset.e = 'revisar'; r.textContent = 'MÁS DE UN AÑO';
+    izq.append(r);
   }
+  const dl = document.createElement('dl');
+  fila(dl, 'Grupo', d.g);
+  fila(dl, 'Alergias', d.a);
+  fila(dl, 'Contacto', [d.cn, d.ct].filter(Boolean).join(' · '));
+  fila(dl, 'Localidad', d.l);
+  const link = linkDeFicha(f.id, d);
+  izq.append(dl);
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 480;
+  const acciones = document.createElement('div');
+  acciones.className = 'hero-actions';
+  const dibujar = accionesDeLink(acciones, canvas, link, d.nombre);
+  const mas = document.createElement('details');
+  alAbrir(mas, dibujar);
+  const sum = document.createElement('summary'); sum.textContent = 'QR y chip de esta ficha';
+  const qr = document.createElement('div'); qr.className = 'qr-paso';
+  qr.append(canvas, acciones);
+  const tam = document.createElement('p'); tam.className = 'tam'; tam.textContent = medidaDelChip(link);
+  mas.append(sum, qr, tam);
+  art.className = 'pedido2';
+  art.append(izq, mas);
+  return art;
 }
 
 function chipNuevo() {
@@ -274,9 +333,26 @@ function boton(texto, primario, accion) {
   return b;
 }
 
-async function cambiarEstado(p, estado, pregunta) {
+async function cambiarEstado(p, estado, pregunta, ev) {
   if (pregunta && !confirm(pregunta)) return;
-  await fs.updateDoc(fs.doc(db, 'pedidos', p.id), { estado, cambiado: fs.serverTimestamp() });
+  const art = ev?.currentTarget?.closest('article');
+  const botones = art ? [...art.querySelectorAll('button')] : [];
+  for (const b of botones) b.disabled = true;
+  art?.querySelector('.error-estado')?.remove();
+  try {
+    await fs.updateDoc(fs.doc(db, 'pedidos', p.id), { estado, cambiado: fs.serverTimestamp() });
+  } catch (e) {
+    console.warn(e);
+    if (art) {
+      const error = parrafo('estado mal error-estado', e.code === 'permission-denied'
+        ? 'NO SE PUDO GUARDAR: ESTA CUENTA NO TIENE PERMISO. SALÍ Y VOLVÉ A ENTRAR.'
+        : 'NO SE PUDO GUARDAR EL CAMBIO. REVISÁ INTERNET Y PROBÁ DE NUEVO.');
+      error.setAttribute('role', 'alert');
+      art.append(error);
+    }
+  } finally {
+    for (const b of botones) b.disabled = false;
+  }
 }
 
 function haceCuanto(t) {
@@ -321,10 +397,12 @@ function pintar() {
   resumen();
   const visibles = pedidos.filter(p =>
     filtro === 'todos' ? true : filtro === 'pendientes' ? (p.estado === 'nuevo' || p.estado === 'grabado') : p.estado === filtro);
-  const lista = $('lista');
-  lista.replaceChildren();
   $('vacio').hidden = visibles.length > 0;
-  for (const p of visibles) lista.append(tarjetaPedido(p));
+  const nodos = visibles.map(p => {
+    const { ficha, ...datos } = p;
+    return reusar(cachePedidos, p.id, firmaDe(datos, ficha, esNuevo(p.creado), haceCuanto(p.creado), haceCuanto(p.cambiado)), () => tarjetaPedido(p));
+  });
+  ponerEnLista($('lista'), nodos, cachePedidos, new Set(visibles.map(p => p.id)));
 }
 
 function tarjetaPedido(p) {
@@ -358,7 +436,7 @@ function tarjetaPedido(p) {
   const link = p.ficha ? linkDeFicha(p.fichaId, p.ficha) : '';
   const canvas = document.createElement('canvas'); canvas.width = canvas.height = 480;
   const herramientas = document.createElement('div'); herramientas.className = 'hero-actions';
-  if (p.ficha) accionesDeLink(herramientas, canvas, link, p.nombreFicha);
+  const dibujar = p.ficha ? accionesDeLink(herramientas, canvas, link, p.nombreFicha) : () => {};
   const contacto = [];
   if (e.telefono) contacto.push(enlace('Llamar', `tel:${e.telefono.replace(/[^\d+]/g, '')}`));
   const wa = whatsapp(e.telefono);
@@ -373,20 +451,21 @@ function tarjetaPedido(p) {
       const qr = document.createElement('div'); qr.className = 'qr-paso';
       qr.append(canvas, herramientas);
       paso.append(qr);
-      acciones.append(boton('Listo: quedó grabada', true, () => cambiarEstado(p, 'grabado')));
+      dibujar(); // este QR está a la vista: es el paso que sigue
+      acciones.append(boton('Listo: quedó grabada', true, ev => cambiarEstado(p, 'grabado', '', ev)));
     }
-    pie.append(chico('Cancelar pedido', () => cambiarEstado(p, 'cancelado', `¿Cancelar el pedido de ${p.nombreFicha}? Se puede volver a activar después.`)));
+    pie.append(chico('Cancelar pedido', ev => cambiarEstado(p, 'cancelado', `¿Cancelar el pedido de ${p.nombreFicha}? Se puede volver a activar después.`, ev)));
   } else if (p.estado === 'grabado') {
     paso.append(parrafo('paso-tit', `Paso 2 · Entregar y cobrar ${total}`),
       parrafo('paso-txt', `${direccion}${e.referencia ? ' · ' + e.referencia : ''}. Recibe ${e.nombre || p.nombreFicha}${e.telefono ? ' · ' + e.telefono : ''}.${p.nota ? ' Nota: ' + p.nota : ''}`));
-    acciones.append(...contacto, boton('Entregada y cobrada', true, () => cambiarEstado(p, 'enviado', `¿Entregaste ${(p.cantidad || 1) > 1 ? `las ${p.cantidad} pulseras` : 'la pulsera'} a ${e.nombre || p.nombreFicha} y cobraste ${total}?`)));
-    pie.append(chico('Volver a «por grabar»', () => cambiarEstado(p, 'nuevo', '¿Volver este pedido a «por grabar»?')));
+    acciones.append(...contacto, boton('Entregada y cobrada', true, ev => cambiarEstado(p, 'enviado', `¿Entregaste ${(p.cantidad || 1) > 1 ? `las ${p.cantidad} pulseras` : 'la pulsera'} a ${e.nombre || p.nombreFicha} y cobraste ${total}?`, ev)));
+    pie.append(chico('Volver a «por grabar»', ev => cambiarEstado(p, 'nuevo', '¿Volver este pedido a «por grabar»?', ev)));
   } else if (p.estado === 'enviado') {
     paso.append(parrafo('paso-tit', 'Entregada'), parrafo('paso-txt', `Se entregó ${haceCuanto(p.cambiado)} y se cobraron ${total}.`));
-    pie.append(chico('Deshacer: no se entregó', () => cambiarEstado(p, 'grabado', '¿Volver este pedido a «por entregar»?')));
+    pie.append(chico('Deshacer: no se entregó', ev => cambiarEstado(p, 'grabado', '¿Volver este pedido a «por entregar»?', ev)));
   } else {
     paso.append(parrafo('paso-tit', 'Pedido cancelado'));
-    pie.append(chico('Volver a activarlo', () => cambiarEstado(p, 'nuevo', '¿Volver a activar este pedido?')));
+    pie.append(chico('Volver a activarlo', ev => cambiarEstado(p, 'nuevo', '¿Volver a activar este pedido?', ev)));
   }
   if (acciones.childElementCount) paso.append(acciones);
   art.append(paso);
@@ -414,6 +493,7 @@ function tarjetaPedido(p) {
     const qr = document.createElement('div'); qr.className = 'qr-paso';
     qr.append(canvas, herramientas);
     mas.append(qr);
+    alAbrir(mas, dibujar);
   }
   art.append(mas);
   if (pie.childElementCount) art.append(pie);
